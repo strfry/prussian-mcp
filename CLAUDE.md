@@ -4,17 +4,18 @@
 
 Two products in one repo:
 
-1. **`prussian-agent`** — a CLI that translates a German sentence into
-   Old Prussian via a smolagents ToolCallingAgent with access to four
-   tools (`search_dictionary`, `lookup_prussian_word`, `get_word_forms`,
-   `validate_prussian`).  The model self-corrects by calling
-   `validate_prussian` on its draft before emitting the final
-   `PRUSSIAN: <sentence>` line — there is no external orchestration
-   loop, just `max_steps` on the Agent.
+1. **`prussian-agent`** — a CLI that translates a sentence into
+   reconstructed Prussian via a smolagents ToolCallingAgent with access
+   to four tools (`search_dictionary`, `lookup_prussian_word`,
+   `get_word_forms`, `validate_prussian`), instructed by the shared
+   system prompt (`prussian/prompts.py`).  The model self-corrects by
+   calling `validate_prussian` on its draft — there is no external
+   orchestration loop, just `max_steps` on the Agent.
 2. **FastMCP server** (`prussian.adapters.mcp`) — the same four tools
    exposed via the MCP protocol (stdio or streamable-http).  Drives any
-   MCP-capable client (Claude Code, Claude Desktop, OpenCode).  It is a
-   thin adapter: nothing but the four tools plus an FST health check.
+   MCP-capable client (Claude Code, Claude Desktop, OpenCode,
+   prussian-bot).  It is a thin adapter: the four tools, the shared
+   `system` prompt and an FST health check.
 
 Everything lives in one package, **`prussian/`**.  The four tool
 functions in `prussian/tools/` are the single source of truth; the MCP,
@@ -32,7 +33,7 @@ Single top-level package `prussian/`:
 |---|---|
 | `prussian/tools/` | The four canonical tools (`search_tool`, `lookup_tool`, `wordforms_tool`, `validate_tool`) — the single source of truth every adapter wraps. Also the `validate`/`search`/`lookup`/`wordforms` console scripts. |
 | `prussian/engine/` | Dictionary + FST/CG3 engine. `search.py` (`SearchEngine`), `embeddings/` (`backend.py`, `client.py`, `rerank.py`), `fst/` (`tags.py`, `validate.py` = `run_validate`/`check_fsg_pipeline`). |
-| `prussian/adapters/mcp.py` | FastMCP server (stdio / streamable-http): the four tools + FST health, nothing else. Entry point `prussian-mcp`. |
+| `prussian/adapters/mcp.py` | FastMCP server (stdio / streamable-http): the four tools, the `system` prompt, FST health. Entry point `prussian-mcp`. |
 | `prussian/adapters/agent/` | The `prussian-agent` CLI: `runner.py` (`run_agent`/`RunResult`, `extract_candidate`, `parse_last_validation`), `tools.py` (in-process smolagents tools), `cli.py` (argparse entry point). |
 | `prussian/adapters/inspect_tools.py` | inspect-ai `@tool` wrappers for the reconstruction eval. |
 | `prussian/config.py` | Env-driven config, read at import time. |
